@@ -14,3 +14,6 @@ blink_config.json
 *.log
 Thumbs.db
 desktop.ini
+# 仅本地保留 (不进 GitHub)
+眨眼.spec
+使用说明.md
