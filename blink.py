@@ -626,9 +626,9 @@ def run_ui():
 
     def engine_cmd(extra=()):
         if getattr(sys, "frozen", False):
-            base = [sys.executable]
+            base = [sys.executable, "--engine"]
         else:
-            base = [sys.executable, os.path.join(app_dir(), "blink.py")]
+            base = [sys.executable, os.path.join(app_dir(), "blink.py"), "--engine"]
         return base + list(extra)
 
     def write_cfg():
@@ -745,6 +745,7 @@ def parse_args():
                     help="演示模式: 眨 3 次自动退出")
     ap.add_argument("--no-hotkey", action="store_true",
                     help="禁用 F9/F10 全局热键")
+    ap.add_argument("--engine", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--ui", action="store_true",
                     help="打开 tkinter 控制面板")
     return ap.parse_args()
@@ -755,7 +756,7 @@ def main():
     frozen = getattr(sys, "frozen", False)
     explicit = any(v is not None for v in (
         args.monitors, args.hold, args.gap, args.close_t, args.open_t,
-        args.opacity, args.jitter)) or args.list or args.demo
+        args.opacity, args.jitter)) or args.list or args.demo or args.engine
     if args.ui or (frozen and not explicit):
         return run_ui()
 
