@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# PyInstaller build
+build/
+*.spec.bak
+
+# 配置 (旧版 json; 新版存注册表)
+blink_config.json
+
+# misc
+*.log
+Thumbs.db
+desktop.ini
