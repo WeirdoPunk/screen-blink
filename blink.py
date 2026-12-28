@@ -405,7 +405,7 @@ def app_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
-def config_path():
+def _legacy_json_path():
     """旧版 JSON 路径 — 仅用于一次性导入"""
     return os.path.join(app_dir(), "blink_config.json")
 
@@ -446,7 +446,7 @@ def load_config():
     out = _reg_read()
     if not out:
         try:
-            with open(config_path(), encoding="utf-8") as f:
+            with open(_legacy_json_path(), encoding="utf-8") as f:
                 data = json.load(f)
             out = {k: str(data[k]) for k in REG_KEYS if k in data}
             if out:
@@ -745,8 +745,6 @@ def parse_args():
                     help="演示模式: 眨 3 次自动退出")
     ap.add_argument("--no-hotkey", action="store_true",
                     help="禁用 F9/F10 全局热键")
-    ap.add_argument("--config", default=None,
-                    help="JSON 配置路径 (默认 exe 旁 blink_config.json)")
     ap.add_argument("--ui", action="store_true",
                     help="打开 tkinter 控制面板")
     return ap.parse_args()
@@ -757,7 +755,7 @@ def main():
     frozen = getattr(sys, "frozen", False)
     explicit = any(v is not None for v in (
         args.monitors, args.hold, args.gap, args.close_t, args.open_t,
-        args.opacity, args.jitter, args.config)) or args.list or args.demo
+        args.opacity, args.jitter)) or args.list or args.demo
     if args.ui or (frozen and not explicit):
         return run_ui()
 
@@ -772,13 +770,7 @@ def main():
         return 0
 
     cfg = dict(DEFAULT_CFG)
-    cpath = args.config or config_path()
-    if os.path.isfile(cpath):
-        cfg.update(load_config(cpath))
-        try:
-            _cfg_mtime[0] = os.path.getmtime(cpath)
-        except OSError:
-            pass
+    cfg.update(load_config())          # 注册表优先; 空则一次性导入旧版 json
     for k in ("hold", "gap", "close_t", "open_t", "opacity", "jitter", "monitors"):
         v = getattr(args, k)
         if v is not None:
@@ -816,13 +808,11 @@ def main():
     log(f"遮盖 {cfg['hold']:.2f}s · 间隙 {cfg['gap']:.2f}s · 滑动 {cfg['close_t']}/{cfg['open_t']}s"
         f" · 不透明度 {cfg['opacity']}"
         + (f" · 抖动 ±{cfg['jitter']:.0%}" if cfg["jitter"] else ""))
-    if os.path.isfile(cpath):
-        log(f"配置 {cpath} (UI 热更新)")
     if not args.no_hotkey:
         log("F9 暂停/恢复 · F10 退出" + (" · demo: 眨3次退出" if args.demo else ""))
 
     try:
-        main_loop(cfg, cpath, args.demo)
+        main_loop(cfg, args.demo)
     except KeyboardInterrupt:
         pass
     cleanup()
